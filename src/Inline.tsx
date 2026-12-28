@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { documentText } from "./paper";
 import {
   BookOpen,
   ChevronDown,
@@ -287,6 +288,7 @@ export function ToolsPanel({
   const available = supported && linked && supports;
   const excerpt = (
     quote ||
+    documentText(p.body).trim() ||
     p.marks
       .filter((x) => x.kind === "Text" || x.kind === "Sample")
       .map(plain)

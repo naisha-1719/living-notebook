@@ -55,10 +55,16 @@ export type Sheet = {
   paper: "Ruled" | "Grid" | "Dot grid" | "Blank";
   light: boolean;
   marks: Mark[];
+  // Page text is independent of movable text boxes and original source files.
+  body?: JSONContent;
+  bodyTop?: number;
+  example?: boolean;
   blocks: Block[];
   source?: { id: string; num: number };
 };
 export type Book = { id: string; name: string; course: number };
+export const inputModes = ["Handwriting", "Typing", "Hybrid"] as const;
+export type InputMode = (typeof inputModes)[number];
 export type Note = {
   id: string;
   title: string;
@@ -67,6 +73,7 @@ export type Note = {
   lecture: number;
   pages: Sheet[];
   pos: number;
+  inputMode?: InputMode;
   demo?: boolean;
   updated: number;
 };
@@ -100,6 +107,29 @@ export const newNote = (
 });
 export const W = 920,
   H = 1160;
+export function documentText(node?: JSONContent): string {
+  if (!node) return "";
+  if (node.type === "text") return node.text || "";
+  if (node.type === "equation" || node.type === "blockEquation")
+    return node.attrs?.latex || "";
+  if (node.type === "hardBreak") return "\n";
+  const inline =
+    node.type === "paragraph" ||
+    node.type === "heading" ||
+    node.type === "codeBlock";
+  return node.content?.map(documentText).join(inline ? "" : "\n") || "";
+}
+export function inkBottom(page: Sheet) {
+  return page.marks.reduce(
+    (y, m) => Math.max(y, m.y + Math.max(0, m.h)),
+    page.source ? H : 0,
+  );
+}
+// Once typing begins, keep this origin stable when strokes are added or moved.
+export function bodyOrigin(page: Sheet) {
+  const bottom = inkBottom(page);
+  return page.bodyTop ?? (bottom ? bottom + 24 : 0);
+}
 export const violet = "#c6b3ff",
   mint = "#85ddca",
   white = "#f3f3f7",
@@ -244,10 +274,12 @@ export function matches(note: Note, value: string) {
   const q = value.toLowerCase();
   return (
     note.title.toLowerCase().includes(q) ||
-    note.pages.some((p) =>
-      p.marks.some((m) =>
-        [m.text, JSON.stringify(m.rich)].join(" ").toLowerCase().includes(q),
-      ),
+    note.pages.some(
+      (p) =>
+        documentText(p.body).toLowerCase().includes(q) ||
+        p.marks.some((m) =>
+          [m.text, JSON.stringify(m.rich)].join(" ").toLowerCase().includes(q),
+        ),
     )
   );
 }

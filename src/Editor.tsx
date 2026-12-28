@@ -10,6 +10,7 @@ import { getStroke } from "perfect-freehand";
 import type { Editor as TipEditor } from "@tiptap/core";
 import {
   PenTool,
+  Keyboard,
   Pencil,
   Highlighter,
   Eraser,
@@ -50,6 +51,10 @@ import { courses } from "./data";
 import { useLibrary, LibraryView, NoteActions, Popup } from "./Library";
 import {
   blank,
+  inputModes,
+  bodyOrigin,
+  inkBottom,
+  type InputMode,
   uid,
   ink,
   inks,
@@ -64,7 +69,9 @@ import {
   type Block,
 } from "./paper";
 import { Vector, PageArt, plain } from "./PageArt";
-import { TextBox, Formats } from "./Rich";
+import { gradientExample } from "./document";
+import "./document.css";
+import { PageText, TextBox, Formats } from "./Rich";
 import {
   ToolsPanel,
   InlineBlock,
@@ -151,6 +158,10 @@ function Workspace({ n }: { n: Note }) {
     [selected, pick] = useState(""),
     [quote, excerpt] = useState(""),
     [ed, attach] = useState<TipEditor | null>(null);
+  const [bodyEditor, bind] = useState<TipEditor | null>(null),
+    [bodyHeight, measure] = useState(0),
+    [keyboard, typeHere] = useState(false);
+  const typedAt = useRef(0);
   const [studio, rail] = useState(window.innerWidth >= 1150),
     [full, focus] = useState(false),
     [thumbs, toggle] = useState(false),
@@ -181,6 +192,62 @@ function Workspace({ n }: { n: Note }) {
     enhanced = view === 1,
     exists = !!page.blocks.length,
     editable = !enhanced;
+  const input = n.inputMode ?? "Handwriting",
+    doc = input === "Typing",
+    hybrid = input === "Hybrid",
+    typing = doc || (hybrid && keyboard);
+  const top = bodyOrigin(page);
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 1149px)");
+    const closeOnResize = () => {
+      if (narrow.matches) rail(false);
+    };
+    narrow.addEventListener("change", closeOnResize);
+    return () => narrow.removeEventListener("change", closeOnResize);
+  }, []);
+  const height = Math.max(
+    H,
+    inkBottom(page),
+    page.body || hybrid ? top + bodyHeight : 0,
+  );
+  useLayoutEffect(() => {
+    if (stage.current)
+      stage.current.scrollTo(
+        0,
+        hybrid && (typing || page.body) ? Math.max(0, top * scale - 32) : 0,
+      );
+  }, [input, page.id, enhanced]);
+  useLayoutEffect(() => {
+    if (hybrid && typing && !page.body && top > 0)
+      stage.current?.scrollTo(0, Math.max(0, top * scale - 32));
+  }, [typing]);
+  function switchInput(next: InputMode) {
+    if (input === next) return;
+    toolChange("Pen");
+    typeHere(false);
+    change({ ...n, inputMode: next });
+  }
+  function example() {
+    const pages = [...n.pages];
+    let pos = pages.findIndex((p) => p.example);
+    const fresh = pos === -1;
+    if (fresh) {
+      pos = pages.length;
+      pages.push({
+        ...blank(page),
+        paper: "Blank",
+        body: gradientExample(),
+        bodyTop: 0,
+        example: true,
+      });
+    }
+    commit({ ...n, pages, pos, inputMode: "Typing" }, fresh);
+    toolChange("Pen");
+    mode(0);
+    magnify(100);
+    menu("");
+    stage.current?.scrollTo(0, 0);
+  }
   const activeColor = tool === "Highlighter" ? hi : color;
   const context = quote || (chosen ? plain(chosen) : "");
   const demo =
@@ -209,6 +276,7 @@ function Workspace({ n }: { n: Note }) {
     return () => root.classList.remove("focusWrite");
   }, [full]);
   function resetSelection() {
+    typedAt.current = 0;
     pick("");
     excerpt("");
     attach(null);
@@ -219,6 +287,7 @@ function Workspace({ n }: { n: Note }) {
   }
   function commit(next: Note, track = true) {
     if (track) {
+      typedAt.current = 0;
       past.current = [...past.current.slice(-59), n];
       future.current = [];
     }
@@ -247,7 +316,7 @@ function Workspace({ n }: { n: Note }) {
     if (prev) {
       to.current.push(n);
       resetSelection();
-      change(prev);
+      change({ ...prev, inputMode: n.inputMode });
       mode(0);
     }
   }
@@ -270,7 +339,11 @@ function Workspace({ n }: { n: Note }) {
         e.preventDefault();
         history(e.key.toLowerCase() === "z" && !e.shiftKey);
       }
-      if (tool === "Select" && ["Delete", "Backspace"].includes(e.key))
+      if (
+        !typing &&
+        tool === "Select" &&
+        ["Delete", "Backspace"].includes(e.key)
+      )
         removeMark();
     }
     window.addEventListener("keydown", keys);
@@ -283,7 +356,7 @@ function Workspace({ n }: { n: Note }) {
       pages.splice(
         ++pos,
         0,
-        op === "copy" ? { ...page, id: uid() } : blank(page),
+        op === "copy" ? { ...page, id: uid(), example: false } : blank(page),
       );
     } else if (op === "delete") {
       if (pages.length === 1) return;
@@ -301,7 +374,7 @@ function Workspace({ n }: { n: Note }) {
     const r = paper.current!.getBoundingClientRect();
     return [
       clamp((e.clientX - r.left) / scale, 0, W),
-      clamp((e.clientY - r.top) / scale, 0, H),
+      clamp((e.clientY - r.top) / scale, 0, height),
       e.pressure || 0.5,
     ];
   }
@@ -310,6 +383,7 @@ function Workspace({ n }: { n: Note }) {
   }
   function down(e: PE<HTMLDivElement>) {
     if (
+      typing ||
       e.button !== 0 ||
       drag.current ||
       !e.isPrimary ||
@@ -332,7 +406,7 @@ function Workspace({ n }: { n: Note }) {
         id: uid(),
         kind: "Text",
         x: Math.min(x, W - 270),
-        y: Math.min(y, H - 115),
+        y: Math.min(y, height - 115),
         w: clamp(W - x - 18, 250, 600),
         h: 70,
         color,
@@ -398,7 +472,7 @@ function Workspace({ n }: { n: Note }) {
       next = {
         ...m,
         x: clamp(m.x + dx, -Math.min(m.w, 0), W - Math.max(m.w, 0)),
-        y: clamp(m.y + dy, -Math.min(m.h, 0), H - Math.max(m.h, 0)),
+        y: clamp(m.y + dy, -Math.min(m.h, 0), height - Math.max(m.h, 0)),
       };
     } else if (["Pen", "Highlighter", "Pencil"].includes(tool)) {
       d.points.push([x, y, p]);
@@ -454,6 +528,12 @@ function Workspace({ n }: { n: Note }) {
       canvas.height = Math.max(1, im.height * factor);
       canvas.getContext("2d")!.drawImage(im, 0, 0, canvas.width, canvas.height);
       im.close();
+      const src = canvas.toDataURL("image/webp", 0.9);
+      if (typing) {
+        if (bodyEditor?.isEditable && !bodyEditor.isDestroyed)
+          bodyEditor.chain().focus().setImage({ src, alt: file.name }).run();
+        return;
+      }
       const w = Math.min(440, (650 * canvas.width) / canvas.height);
       const m: Mark = {
         id: uid(),
@@ -464,7 +544,7 @@ function Workspace({ n }: { n: Note }) {
         h: (w * canvas.height) / canvas.width,
         color,
         size: 1,
-        src: canvas.toDataURL("image/webp", 0.9),
+        src,
       };
       update({ marks: [...page.marks, m] });
       toolChange("Select");
@@ -589,7 +669,28 @@ function Workspace({ n }: { n: Note }) {
         )}
         {editable && (
           <>
-            <div className="writeTools">
+            <div className={"writeTools" + (typing ? " documentTools" : "")}>
+              {hybrid && (
+                <button
+                  className="link swapTool"
+                  onClick={() => {
+                    toolChange("Pen");
+                    typeHere(!keyboard);
+                  }}
+                >
+                  {typing ? (
+                    <>
+                      <PenTool />
+                      Draw
+                    </>
+                  ) : (
+                    <>
+                      <Keyboard />
+                      Type
+                    </>
+                  )}
+                </button>
+              )}
               {icon(
                 "Undo",
                 <Undo2 />,
@@ -605,18 +706,32 @@ function Workspace({ n }: { n: Note }) {
                 !future.current.length,
               )}
               <i />
-              {tools.map(([name, I]) => (
-                <button
-                  key={name}
-                  aria-label={name}
-                  title={name}
-                  aria-pressed={tool === name}
-                  onClick={() => toolChange(name)}
-                >
-                  <I />
-                </button>
-              ))}
-              {icon("Insert image", <ImagePlus />, () => file.current?.click())}
+              {typing ? (
+                bodyEditor &&
+                !bodyEditor.isDestroyed && (
+                  <Formats
+                    ed={bodyEditor}
+                    image={() => file.current?.click()}
+                  />
+                )
+              ) : (
+                <>
+                  {tools.map(([name, I]) => (
+                    <button
+                      key={name}
+                      aria-label={name}
+                      title={name}
+                      aria-pressed={tool === name}
+                      onClick={() => toolChange(name)}
+                    >
+                      <I />
+                    </button>
+                  ))}
+                  {icon("Insert image", <ImagePlus />, () =>
+                    file.current?.click(),
+                  )}
+                </>
+              )}
               <input
                 type="file"
                 ref={file}
@@ -628,51 +743,55 @@ function Workspace({ n }: { n: Note }) {
                   e.target.value = "";
                 }}
               />
-              <i />
-              {inks.slice(0, 4).map((c) => (
-                <button
-                  aria-label={"Ink " + c}
-                  title={c}
-                  className="swatch"
-                  key={c}
-                  aria-pressed={c === activeColor}
-                  onClick={() =>
-                    tool === "Highlighter" ? highlight(c) : paint(c)
-                  }
-                >
-                  <span style={{ background: ink(c, page.light) }} />
-                </button>
-              ))}
-              <label className="picker" title="Custom ink">
-                <Palette />
-                <input
-                  type="color"
-                  aria-label="Custom ink"
-                  value={activeColor}
-                  onChange={(e) =>
-                    tool === "Highlighter"
-                      ? highlight(e.target.value)
-                      : paint(e.target.value)
-                  }
-                />
-              </label>
-              <label className="strokeWidth">
-                <input
-                  aria-label="Stroke width"
-                  title={"Stroke width " + width}
-                  type="range"
-                  min={1}
-                  max={12}
-                  value={width}
-                  onChange={(e) => size(+e.target.value)}
-                />
-                {width}
-              </label>
+              {!typing && (
+                <>
+                  <i />
+                  {inks.slice(0, 4).map((c) => (
+                    <button
+                      aria-label={"Ink " + c}
+                      title={c}
+                      className="swatch"
+                      key={c}
+                      aria-pressed={c === activeColor}
+                      onClick={() =>
+                        tool === "Highlighter" ? highlight(c) : paint(c)
+                      }
+                    >
+                      <span style={{ background: ink(c, page.light) }} />
+                    </button>
+                  ))}
+                  <label className="picker" title="Custom ink">
+                    <Palette />
+                    <input
+                      type="color"
+                      aria-label="Custom ink"
+                      value={activeColor}
+                      onChange={(e) =>
+                        tool === "Highlighter"
+                          ? highlight(e.target.value)
+                          : paint(e.target.value)
+                      }
+                    />
+                  </label>
+                  <label className="strokeWidth">
+                    <input
+                      aria-label="Stroke width"
+                      title={"Stroke width " + width}
+                      type="range"
+                      min={1}
+                      max={12}
+                      value={width}
+                      onChange={(e) => size(+e.target.value)}
+                    />
+                    {width}
+                  </label>
+                </>
+              )}
             </div>
-            {tool === "Text" && ed && !ed.isDestroyed && (
+            {!typing && tool === "Text" && ed && !ed.isDestroyed && (
               <Formats ed={ed} done={() => toolChange("Select")} />
             )}
-            {tool === "Text" && !chosen && (
+            {!typing && tool === "Text" && !chosen && (
               <small className="instruction">
                 Tap the page to insert text or edit a typed block.
               </small>
@@ -707,7 +826,29 @@ function Workspace({ n }: { n: Note }) {
             undefined,
             n.pages.length === 1,
           )}
+          {editable && (
+            <div className="inputModes" role="group" aria-label="Editing mode">
+              {inputModes.map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={name === input}
+                  onClick={() => switchInput(name)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
           <span className="push" />
+          {editable && demo && input !== "Handwriting" && (
+            <button
+              className="link sampleAction"
+              title="Open the optional Gradient Descent page"
+              onClick={example}
+            >
+              Typed example
+            </button>
+          )}
           {page.blocks.some((b) => b.kind === "Visualise") && (
             <button
               className="link jump"
@@ -765,7 +906,8 @@ function Workspace({ n }: { n: Note }) {
             {tool === "Select" && chosen?.kind === "Text" && (
               <button onClick={() => select("Text")}>Edit text</button>
             )}
-            {tool === "Select" &&
+            {chosen &&
+              tool === "Select" &&
               icon("Delete selection", <Trash2 />, removeMark)}
             {supported && (
               <>
@@ -812,19 +954,30 @@ function Workspace({ n }: { n: Note }) {
           {editable && (
             <section className="sheetColumn">
               {compare && <small>My original notes</small>}
+              {doc && (page.marks.length > 0 || page.source) && (
+                <small className="inkNotice">
+                  Handwriting and source pages are visible in Hybrid.
+                </small>
+              )}
               <div className="paperStage" ref={stage}>
                 <div
-                  style={{
-                    width: W * scale,
-                    height: H * scale,
-                    margin: "auto",
-                  }}
+                  style={
+                    doc
+                      ? { zoom: zoom / 100 }
+                      : {
+                          width: W * scale,
+                          height: height * scale,
+                          margin: "auto",
+                        }
+                  }
                 >
                   <div
                     ref={paper}
                     data-paper={page.paper}
                     className={
                       "inkPage " +
+                      (doc ? "documentPage " : "") +
+                      (typing ? "writingText " : "") +
                       (page.light ? "lightPaper " : "") +
                       (tool === "Pan"
                         ? "panMode"
@@ -832,57 +985,92 @@ function Workspace({ n }: { n: Note }) {
                           ? "selectMode"
                           : "")
                     }
-                    style={{ transform: "scale(" + scale + ")" }}
+                    style={
+                      doc
+                        ? undefined
+                        : { height, transform: "scale(" + scale + ")" }
+                    }
                     onPointerDown={down}
                     onPointerMove={move}
                     onPointerUp={(e) => end(e)}
                     onPointerCancel={(e) => end(e, true)}
                     onLostPointerCapture={(e) => end(e, true)}
                   >
-                    {source ? (
-                      <div className="backdrop">
-                        <Viewer
-                          src={source}
-                          page={page.source!.num}
+                    {(doc || hybrid || page.body) && (
+                      <div
+                        style={
+                          doc
+                            ? undefined
+                            : { position: "absolute", top, width: W }
+                        }
+                      >
+                        <PageText
                           key={page.id}
+                          body={page.body}
+                          active={typing}
+                          attach={bind}
+                          pick={excerpt}
+                          resize={measure}
+                          edit={(body, group) => {
+                            const now = Date.now();
+                            update(
+                              { body, bodyTop: top },
+                              !group || now - typedAt.current > 650,
+                            );
+                            typedAt.current = group ? now : 0;
+                          }}
                         />
                       </div>
-                    ) : (
-                      page.source && (
-                        <div className="removed">
-                          Source removed · annotations preserved
-                        </div>
-                      )
                     )}
-                    {visible
-                      .filter((m) => m.kind === "Text")
-                      .map((m) => (
-                        <TextBox
-                          key={m.id}
-                          m={m}
-                          light={page.light}
-                          active={selected === m.id && tool === "Text"}
-                          attach={attach}
-                          edit={alter}
-                          pick={excerpt}
-                        />
-                      ))}
-                    <svg
-                      className="inkLayer"
-                      viewBox={"0 0 " + W + " " + H}
-                      aria-label="Writing canvas"
-                    >
-                      {visible
-                        .filter((m) => m.kind !== "Text")
-                        .map((m) => (
-                          <Vector
-                            key={m.id}
-                            m={m}
-                            light={page.light}
-                            selected={m.id === selected}
-                          />
-                        ))}
-                    </svg>
+                    {!doc && (
+                      <>
+                        {source ? (
+                          <div className="backdrop">
+                            <Viewer
+                              src={source}
+                              page={page.source!.num}
+                              key={page.id}
+                            />
+                          </div>
+                        ) : (
+                          page.source && (
+                            <div className="removed">
+                              Source removed · annotations preserved
+                            </div>
+                          )
+                        )}
+                        {visible
+                          .filter((m) => m.kind === "Text")
+                          .map((m) => (
+                            <TextBox
+                              key={m.id}
+                              m={m}
+                              height={height - 5}
+                              light={page.light}
+                              active={selected === m.id && tool === "Text"}
+                              attach={attach}
+                              edit={alter}
+                              pick={excerpt}
+                            />
+                          ))}
+                        <svg
+                          className="inkLayer"
+                          viewBox={"0 0 " + W + " " + height}
+                          aria-label="Writing canvas"
+                        >
+                          {visible
+                            .filter((m) => m.kind !== "Text")
+                            .map((m) => (
+                              <Vector
+                                key={m.id}
+                                m={m}
+                                light={page.light}
+                                selected={m.id === selected}
+                              />
+                            ))}
+                        </svg>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -912,7 +1100,7 @@ function Workspace({ n }: { n: Note }) {
         <ToolsPanel
           key={page.id}
           n={n}
-          selected={!!chosen}
+          selected={!!chosen || !!quote}
           quote={context}
           add={add}
           convert={convert}
@@ -927,6 +1115,7 @@ function Workspace({ n }: { n: Note }) {
                 <div onClick={() => menu("")}>
                   <NoteActions n={n} />
                 </div>
+                {demo && <button onClick={example}>Typed example</button>}
                 <button onClick={() => go("My notebooks")}>My notebooks</button>
                 <button
                   onClick={() => {

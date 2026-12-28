@@ -23,13 +23,22 @@ Dark mode is the default. Settings can switch to light, independently of each sh
 
 The original localStorage key and file database remain intact. Native books, pages, embedded images and study blocks live in a separate IndexedDB database named living-notebook-pages. Autosave writes after committed changes. Wait for Saved before closing. There is no server sync or multi-tab merge. Browser storage limits apply. Removing an annotated source removes the background, leaving separate marks. Reset demo clears both databases and restores the illustrative notes and demo data. Avoid using private or irreplaceable material in the prototype.
 
+## Typing and Hybrid
+
+Choose Typing above the page for a continuous document. In the Week 5 demo, Typed example opens a separate Gradient Descent page. The same action is available in Note options. Use Hybrid to draw over the document and Type or Draw to change tools. On narrow screens swipe the formatting row for more tools. Table opens row and column controls inside an existing table. Code block changes the language when used inside code.
+
+The optional page body is Tiptap JSON in the existing IndexedDB record. Existing notebooks open in Handwriting. Each document starts below any pre-existing ink or source page in Hybrid. Drawing coordinates stay fixed to the paper when text changes, so extensive edits can require repositioning annotations with Select. Typing reflows the text to the available width and hides the drawing layer. Rich paste keeps basic structure and safe web links, stripping external images, styling and active content. Use Insert image for local photos.
+
+Create Living Notes uses prepared Lecture 7 content. It does not infer new explanations from arbitrary text. Text selections can supply excerpts to the existing study tools.
+
 ## Checks
 
-From living-notebook run npm ci and npm run dev. Supply the actual preview URL to both Playwright scripts.
+From living-notebook run npm ci and npm run dev. Supply the actual preview URL to the Playwright scripts.
 
 ```powershell
 node scripts/check.mjs http://localhost:5173/
 node scripts/editor-check.mjs http://localhost:5173/
+node scripts/hybrid-check.mjs http://localhost:5173/
 npm.cmd run build
 ```
 

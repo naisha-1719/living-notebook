@@ -1,0 +1,296 @@
+.inputModes {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 8px;
+  margin-left: auto;
+  gap: 2px;
+}
+.app .paperOptions .inputModes button {
+  padding: 5px 9px;
+  min-height: 28px;
+  border: none;
+  background: transparent;
+  font-size: 0.8rem;
+  border-radius: 5px;
+  color: var(--muted);
+}
+.app .paperOptions .inputModes button:is(:hover, [aria-pressed="true"]) {
+  color: var(--teal);
+  background: var(--mint);
+}
+.app .paperOptions .sampleAction {
+  color: var(--sea);
+  padding: 5px 7px;
+}
+.app .writeTools .swapTool {
+  width: auto;
+  padding: 4px 8px;
+  color: var(--teal);
+}
+.writeTools .formats.bodyFormats {
+  display: contents;
+}
+.app .documentTools select {
+  width: auto;
+  min-height: 33px;
+  height: 33px;
+  font-size: 0.81rem;
+  padding: 0 27px 0 7px;
+  max-width: 115px;
+}
+.app .documentTools {
+  gap: 2px;
+}
+.app .documentTools .formats button.icon {
+  width: 31px;
+}
+.app .sheetColumn > .inkNotice {
+  height: auto;
+  margin: 1px 0 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.inkPage .backdrop {
+  height: 1160px;
+}
+.inkPage.documentPage {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  --dot: #9095b82b;
+  --rule: #8486a223;
+}
+.inkPage.writingText {
+  touch-action: auto;
+  cursor: text;
+  user-select: text;
+}
+.writingText :is(.textBox, .inkLayer > g) {
+  pointer-events: none;
+}
+.pageText:not(.inputActive) {
+  pointer-events: none;
+  user-select: none;
+}
+.pageText .tiptap {
+  padding: 48px 60px 88px;
+  min-height: 1160px;
+  font-size: 21px;
+  line-height: 1.65;
+  color: #f1f2f4;
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  caret-color: #c6b3ff;
+}
+.lightPaper .pageText .tiptap {
+  color: #212437;
+  caret-color: #64409d;
+}
+.pageText.inputActive .tiptap {
+  user-select: text;
+  cursor: text;
+  touch-action: auto;
+}
+.documentPage .pageText .tiptap {
+  font-size: 17px;
+  min-height: max(540px, calc(100dvh - 160px));
+  padding: clamp(20px, 5%, 58px) clamp(18px, 7%, 84px) 90px;
+}
+.pageText .tiptap ::selection {
+  background: #9571ed63;
+}
+.pageText .tiptap :where(p, li, h1, h2, h3, blockquote, pre, td, th, code) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  text-align: inherit;
+  margin: 0;
+}
+.pageText .tiptap :is(p, li, td, th) {
+  font-size: inherit;
+  color: inherit;
+  line-height: inherit;
+  margin: 0;
+}
+.pageText .tiptap > p {
+  margin-bottom: 0.65em;
+}
+.pageText .tiptap :is(h1, h2, h3) {
+  font-family: var(--head);
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+  margin: 1.15em 0 0.45em;
+  font-weight: 700;
+  color: inherit;
+}
+.pageText .tiptap h1 {
+  font-size: 1.85em;
+}
+.pageText .tiptap h2 {
+  font-size: 1.4em;
+}
+.pageText .tiptap h3 {
+  font-size: 1.15em;
+}
+.pageText .tiptap > :first-child {
+  margin-top: 0;
+}
+.pageText .tiptap :is(ul, ol) {
+  padding-left: 1.45em;
+  margin: 0.5em 0 1em;
+}
+.pageText .tiptap li::marker {
+  color: #bba6f3;
+}
+.pageText .tiptap ul[data-type="taskList"] {
+  padding: 0;
+  list-style: none;
+}
+.pageText .tiptap ul[data-type="taskList"] li {
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+}
+.pageText .tiptap li > div {
+  min-width: 0;
+  flex: 1;
+}
+.pageText .tiptap li input[type="checkbox"] {
+  width: 1em;
+  height: 1em;
+  min-height: 0;
+  accent-color: #b9a7f5;
+}
+.pageText .tiptap blockquote {
+  margin: 1em 0;
+  border-left: 3px solid #b9a7f5;
+  padding: 0.4em 1em;
+  background: #b9a7f512;
+}
+.pageText .tiptap mark {
+  background: #eac778;
+  color: #352910;
+  border-radius: 2px;
+}
+.pageText .tiptap a {
+  color: #90d9cd;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.lightPaper .pageText .tiptap a {
+  color: #0b6256;
+}
+.pageText .tiptap pre {
+  font-size: 0.91em;
+  white-space: pre-wrap;
+  overflow: auto;
+  margin: 1em 0;
+  background: #08091a35;
+  border-radius: 7px;
+  padding: 0.8em 1em;
+}
+.lightPaper .pageText .tiptap pre {
+  background: #8882;
+}
+.pageText .tiptap pre code {
+  font: inherit;
+  font-family: monospace;
+  color: inherit;
+}
+.pageText .tiptap pre code[class^="language-"]::before {
+  content: attr(class);
+  display: block;
+  color: #bda6f6;
+  font: 600 0.79em var(--head);
+  margin-bottom: 6px;
+  user-select: none;
+}
+.lightPaper .pageText .tiptap pre code::before {
+  color: #64409d;
+}
+.pageText .tiptap table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  margin: 1em 0;
+  min-width: 0 !important;
+}
+.pageText .tiptap :is(td, th) {
+  position: relative;
+  border: 1px solid #8b8eaa66;
+  padding: 0.45em 0.7em;
+  font-size: 0.95em;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.pageText .tiptap th {
+  background: #b9a7f51c;
+  font-weight: 700;
+}
+.pageText .tiptap .selectedCell {
+  background: #a088d934;
+}
+.pageText .tiptap img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1em auto;
+}
+.pageText .tiptap hr {
+  border: 0;
+  border-top: 1px solid #9996;
+  margin: 1.3em auto;
+}
+.pageText .tiptap .ProseMirror-selectednode {
+  outline: 2px solid #b9a7f5;
+}
+.pageText .tiptap .inlineEquation {
+  color: inherit;
+  max-width: 100%;
+  display: inline-block;
+  vertical-align: middle;
+  overflow: auto;
+}
+.pageText .tiptap div.inlineEquation {
+  display: block;
+  color: #c6b3ff;
+}
+.lightPaper .pageText .tiptap div.inlineEquation {
+  color: #64409d;
+}
+.pageText .katex-display {
+  margin: 0.65em auto;
+}
+.pageText.inputActive .tiptap > p:only-child:has(> br:only-child)::before {
+  content: "Start typing…";
+  pointer-events: none;
+  float: left;
+  height: 0;
+  opacity: 0.6;
+}
+@media (max-width: 820px) {
+  .inputModes {
+    order: -1;
+    width: 100%;
+    margin: 2px 0;
+  }
+  .app .paperOptions .inputModes button {
+    flex: 1;
+    min-height: 34px;
+  }
+  .app .documentTools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--raised) transparent;
+  }
+  .app .documentTools :is(select, .picker) {
+    flex: none;
+  }
+}

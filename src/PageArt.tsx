@@ -1,5 +1,13 @@
 import { memo } from "react";
-import { W, H, ink, type Mark, type Sheet } from "./paper";
+import {
+  W,
+  H,
+  ink,
+  documentText,
+  bodyOrigin,
+  type Mark,
+  type Sheet,
+} from "./paper";
 import "@fontsource/caveat/latin-500.css";
 import "@fontsource/caveat/latin-600.css";
 export function plain(m: Mark) {
@@ -120,10 +128,20 @@ export const Vector = memo(function Vector({
   );
 });
 export function PageArt({ page }: { page: Sheet }) {
+  const preview = documentText(page.body)
+    .split("\n")
+    .flatMap((line) => line.match(/.{1,48}/gu) || [""])
+    .slice(0, 25);
+  const offset = page.marks.length || page.source ? bodyOrigin(page) : 0;
   return (
     <svg
       className={"miniPage " + (page.light ? "lightPaper" : "")}
-      viewBox={"0 0 " + W + " " + H}
+      viewBox={
+        "0 0 " +
+        W +
+        " " +
+        (page.body ? Math.max(H, offset + preview.length * 40 + 80) : H)
+      }
       aria-hidden="true"
     >
       {page.source && (
@@ -131,6 +149,18 @@ export function PageArt({ page }: { page: Sheet }) {
           p. {page.source.num}
         </text>
       )}
+      {page.body &&
+        preview.map((line, i) => (
+          <text
+            key={i}
+            x={60}
+            y={offset + 74 + i * 40}
+            fontSize={29}
+            fill={page.light ? "#25272e" : "#f3f3f7"}
+          >
+            {line}
+          </text>
+        ))}
       {page.marks.map((m) => (
         <Vector key={m.id} m={m} light={page.light} thumb />
       ))}
