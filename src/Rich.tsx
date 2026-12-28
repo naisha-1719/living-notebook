@@ -120,6 +120,9 @@ export function PageText({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const editor = useEditor({
+    // Mount before creating the editor. A slow initial render can outlast
+    // Tiptap's cleanup timer for an unmounted instance.
+    immediatelyRender: false,
     extensions: bodyExtensions,
     content: body || emptyBody,
     editable: active,
@@ -166,7 +169,7 @@ export function PageText({
     return () => ro.disconnect();
   }, [resize]);
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
     editor.setEditable(active, false);
     if (active) {
       attach(editor);
@@ -177,7 +180,7 @@ export function PageText({
   }, [editor, active, attach]);
   // Undo, redo and page changes can supply a new committed document.
   useLayoutEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
     const next = body || emptyBody;
     if (JSON.stringify(editor.getJSON()) === JSON.stringify(next)) return;
     const previous = editor.state.doc.content;
@@ -212,6 +215,7 @@ export function TextBox({
   attach: (e: Editor | null) => void;
 }) {
   const editor = useEditor({
+    immediatelyRender: false,
     extensions,
     content: m.rich || "",
     editable: active,
@@ -226,7 +230,7 @@ export function TextBox({
     },
   });
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
     editor.setEditable(active, false);
     if (active) {
       attach(editor);
@@ -237,6 +241,7 @@ export function TextBox({
   useEffect(() => {
     if (
       editor &&
+      !editor.isDestroyed &&
       JSON.stringify(editor.getJSON()) !== JSON.stringify(m.rich) &&
       m.rich
     )
