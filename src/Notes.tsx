@@ -88,8 +88,12 @@ function Enhanced() {
         <h3>My formula</h3>
         <Citation id="notes" page={1} />
       </div>
-      <MathLine text={String.raw`J(\theta) = \theta^2 \quad J'(\theta) = 2\theta`} />
-      <MathLine text={String.raw`\theta_{t+1} = \theta_t - \alpha J'(\theta_t)`} />
+      <MathLine
+        text={String.raw`J(\theta) = \theta^2 \quad J'(\theta) = 2\theta`}
+      />
+      <MathLine
+        text={String.raw`\theta_{t+1} = \theta_t - \alpha J'(\theta_t)`}
+      />
       <MathLine text={String.raw`= (1 - 2\alpha) \theta_t`} />
       <div>
         θ is the parameter, t counts updates, J is the loss, J′ is its gradient

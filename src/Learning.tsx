@@ -1,3 +1,4 @@
+import { useLibrary } from "./Library";
 import { useState } from "react";
 import {
   Check,
@@ -313,7 +314,7 @@ function Flashcards() {
     </div>
   );
 }
-function ConceptMap() {
+export function ConceptMap() {
   const [selected, pick] = useState(0);
   return (
     <div className="box pad narrow stack">
@@ -540,9 +541,50 @@ export function Queue() {
   );
 }
 export function ReviewActivity() {
+  const { lib, visit } = useLibrary();
   const { reviewing: r, updateReview, go, toast } = useApp(),
     [ready, set] = useState(false);
   if (!r) return null;
+  if (r.noteId) {
+    const note = lib.notes.find((n) => n.id === r.noteId);
+    return (
+      <section className="box pad narrow stack">
+        <h2>{r.title}</h2>
+        {r.quote && <blockquote>{r.quote}</blockquote>}
+        {note ? (
+          <button
+            onClick={() =>
+              visit({
+                ...note,
+                pos: Math.max(
+                  0,
+                  note.pages.findIndex((x) => x.id === r.pageId),
+                ),
+              })
+            }
+          >
+            Open {note.title}
+          </button>
+        ) : (
+          <small>Original note deleted.</small>
+        )}
+        <label>
+          Recall the idea before checking your notes
+          <textarea onChange={(e) => set(!!e.target.value.trim())} />
+        </label>
+        <button
+          className="primary"
+          disabled={!ready}
+          onClick={() => {
+            updateReview(r, { done: true });
+            go("Review queue");
+          }}
+        >
+          Complete review
+        </button>
+      </section>
+    );
+  }
   const q =
     r.kind === "question" ||
     (r.kind === "doubt" && r.title === "Why does divergence happen?");
@@ -620,6 +662,15 @@ export function Preferences() {
       <div className="narrow stack">
         <section className="box pad stack">
           <h2>Learning preferences</h2>
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={!!s.light}
+              onChange={() => patch({ light: !s.light })}
+            />
+            Light mode
+          </label>
+          <small>Notebook paper has a separate colour setting.</small>
           <label>
             Example language
             <select

@@ -70,7 +70,9 @@ export function Question({
               disabled={choice < 0}
               onClick={() => submit()}
             >
-              {id === 6 ? "Submit prediction" : "Submit answer"}
+              {origin === "Learning rate lab" || id === 6
+                ? "Submit prediction"
+                : "Submit answer"}
             </button>
             <button disabled={hint} onClick={() => help(true)}>
               <Lightbulb />
@@ -227,6 +229,7 @@ function Plot({ values, loss }: { values: number[]; loss?: boolean }) {
 export function Lab() {
   const { s } = useApp(),
     [show, reveal] = useState(false),
+    [prediction, predict] = useState(6),
     [alpha, rate] = useState(1.1),
     [n, step] = useState(6),
     [play, toggle] = useState(false);
@@ -253,11 +256,29 @@ export function Lab() {
         <small>J(θ) = θ² · θ₀ = 2</small>
       </div>
       {!show && (
-        <Question
-          id={6}
-          origin="Learning rate lab"
-          after={() => reveal(true)}
-        />
+        <>
+          <div className="row">
+            <small>Predict at α</small>
+            {[0.1, 0.5, 0.75, 1.1].map((v, i) => (
+              <button
+                key={v}
+                aria-pressed={alpha === v}
+                onClick={() => {
+                  rate(v);
+                  predict([9, 10, 11, 6][i]);
+                }}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          <Question
+            key={prediction}
+            id={prediction}
+            origin="Learning rate lab"
+            after={() => reveal(true)}
+          />
+        </>
       )}
       {show && (
         <>
@@ -340,13 +361,16 @@ export function Lab() {
             For this quadratic only. Other losses may require different rates.
           </small>
           <Question
-            id={6}
-            previous={s.history.find((a) => a.origin === "Learning rate lab")}
+            id={prediction}
+            previous={s.history.find(
+              (a) => a.origin === "Learning rate lab" && a.q === prediction,
+            )}
             origin="Learning rate lab"
           />
           <button
             onClick={() => {
               reveal(false);
+              predict(6);
               change(1.1);
             }}
           >

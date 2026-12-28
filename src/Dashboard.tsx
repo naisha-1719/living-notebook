@@ -1,3 +1,4 @@
+import { ContinueNote, NoteLinks, useLibrary } from "./Library";
 import { useState } from "react";
 import {
   FileUp,
@@ -105,6 +106,7 @@ export function Art({ n }: { n: number }) {
   );
 }
 export function Catalog({ home = false }: { home?: boolean }) {
+  const { show } = useLibrary();
   const { go, select, s } = useApp();
   return (
     <section className="catalog">
@@ -118,30 +120,30 @@ export function Catalog({ home = false }: { home?: boolean }) {
       ) : (
         <div className="title">
           <h1>My courses</h1>
-          <button onClick={() => go("Semester dashboard")}>
-            Semester dashboard
-          </button>
+          <button onClick={() => show({ op: "New course" })}>New course</button>
         </div>
       )}
       <div className="courses">
-        {courses.map(({ name, ink, paper, icon: Icon, code }, n) => (
-          <button
-            className="course"
-            key={name}
-            style={{ background: paper, color: ink }}
-            onClick={() => {
-              select(n, 5);
-              go("Course notebook");
-            }}
-          >
-            <div>
-              <Icon />
-              {code}
-            </div>
-            <strong>{name}</strong>
-            {!s.low && <Art n={n} />}
-          </button>
-        ))}
+        {courses
+          .slice(0, home ? 5 : undefined)
+          .map(({ name, ink, paper, icon: Icon, code }, n) => (
+            <button
+              className="course"
+              key={name}
+              style={{ background: paper, color: ink }}
+              onClick={() => {
+                select(n, 5);
+                go("Course notebook");
+              }}
+            >
+              <div>
+                <Icon />
+                {code}
+              </div>
+              <strong>{name}</strong>
+              {!s.low && <Art n={n % 5} />}
+            </button>
+          ))}
       </div>
       {!home && (
         <>
@@ -292,10 +294,7 @@ export function Home() {
       <div className="title">
         <h1>Semester dashboard</h1>
         <div className="row actions">
-          <button
-            className="primary"
-            onClick={() => open({ type: "import", note: true })}
-          >
+          <button onClick={() => open({ type: "import", note: true })}>
             <FileUp />
             Import my notes
           </button>
@@ -305,6 +304,7 @@ export function Home() {
           </button>
         </div>
       </div>
+      <ContinueNote />
       <Catalog home />
       <div className="today">
         <section>
@@ -406,6 +406,7 @@ export function Notebook() {
                 </button>
               </div>
             )}
+            <NoteLinks course={course} week={week} />
             <label>
               My lecture notes
               <textarea

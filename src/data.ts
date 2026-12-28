@@ -277,6 +277,25 @@ export const questions = [
     why: "The derivative is 2(x + 3) = 4 at −1. Move left towards −3.",
     page: 5,
   },
+
+  ...[0.1, 0.5, 0.75].map((a, i) => ({
+    title: "Learning rate " + a,
+    prompt: "Starting at θ = 2, what happens at α = " + a + "?",
+    choices: [
+      "Gradual decrease without crossing zero",
+      "Reaches zero in one step",
+      "Alternates with shrinking magnitude",
+      "Alternates with growing magnitude",
+    ],
+    correct: i,
+    hint: "Compare 1 − 2α to zero. Is its absolute value below one?",
+    why: [
+      "Each update multiplies θ by 0.8. It stays positive and tends to zero.",
+      "The factor is zero, so even the first update lands at the minimum.",
+      "The factor is −0.5, which reverses the sign and halves the distance.",
+    ][i],
+    page: 4,
+  })),
 ];
 export const sets = [
   [0, 1, 2],
@@ -295,7 +314,10 @@ export type Review = {
   id: string;
   title: string;
   due: string;
-  kind: "doubt" | "question" | "card" | "concept";
+  kind: "doubt" | "question" | "card" | "concept" | "note";
+  noteId?: string;
+  pageId?: string;
+  quote?: string;
   index: number;
   done?: boolean;
   source: string;
@@ -344,6 +366,7 @@ export const initial = () => ({
   suggestion:
     "Think of walking downhill in fog. The slope under your feet tells you which way is up. Step the other way, then measure the slope again.",
   language: "English",
+  light: false,
   low: false,
   intervals: [1, 7, 30],
   flags: [] as number[],

@@ -53,16 +53,20 @@ async function test(width, height) {
     await p.keyboard.press("Control+k");
     await dialog.waitFor();
     await p.keyboard.press("Escape");
-    await dialog.waitFor({state:"hidden"});
+    await dialog.waitFor({ state: "hidden" });
     await btn("Search notebook").focus();
     await p.keyboard.press("Tab");
-    assert.ok(await p.evaluate(()=>document.activeElement.matches(":focus-visible")));
+    assert.ok(
+      await p.evaluate(() => document.activeElement.matches(":focus-visible")),
+    );
     console.log(width, "fresh dashboard");
     await hit("Import my notes", main);
     await see("Page 1 of 1");
     await check("import", true);
-    const original = await (await p.request.get(new URL("govind.pdf",base).href)).body();
-    assert.equal(original.subarray(0,4).toString(),"%PDF");
+    const original = await (
+      await p.request.get(new URL("govind.pdf", base).href)
+    ).body();
+    assert.equal(original.subarray(0, 4).toString(), "%PDF");
     await hit("Confirm import");
     await see("Page 1 of 1");
     await hit("Create Living Notes");
@@ -82,7 +86,7 @@ async function test(width, height) {
     await hit("Compare");
     const download = p.waitForEvent("download");
     await p.locator(".viewer a").click();
-    const {readFileSync} = await import("node:fs");
+    const { readFileSync } = await import("node:fs");
     assert.deepEqual(readFileSync(await (await download).path()), original);
     await hit("Try the graph");
     assert.equal(await p.locator(".plot").count(), 0);
@@ -117,7 +121,7 @@ async function test(width, height) {
     await check("citation", true);
     await hit("Close", dialog);
     console.log(width, "notes, graph and PDF citation");
-    await nav("Semester dashboard");
+    await nav("Home");
     await hit("Start from course material", main);
     await see("Page 1 of 5");
     await hit("Confirm import");
@@ -149,7 +153,7 @@ async function test(width, height) {
     await hit("Convergence");
     await see("A sequence converges");
     await check("map", true);
-    await hit("Quiz",main);
+    await hit("Quiz", main);
     await hit("Start quiz");
     await p.locator(".answers button").nth(2).click();
     await hit("Submit answer");
@@ -191,7 +195,7 @@ async function test(width, height) {
     await hit("Remove source", dialog);
     await nav("Settings");
     await p.locator("select").selectOption("Tamil");
-    await p.locator("input[type=checkbox]").check();
+    await p.getByRole("checkbox", { name: "Low-data mode" }).check();
     await check("settings");
     await hit("Reset demo", main);
     await hit("Reset demo", dialog);

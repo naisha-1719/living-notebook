@@ -1,4 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { LibraryProvider, LibraryView, CourseTree } from "./Library";
+const Editor = lazy(() => import("./Editor"));
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -18,11 +20,13 @@ import {
   X,
   UserRound,
   CalendarDays,
+  NotebookTabs,
 } from "lucide-react";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/manrope";
 import "katex/dist/katex.min.css";
 import "./style.css";
+import "./workspace.css";
 import {
   read,
   key,
@@ -53,6 +57,10 @@ const icons = [
   PanelsTopLeft,
   History,
   Settings,
+  NotebookTabs,
+  NotebookTabs,
+  NotebookTabs,
+  NotebookTabs,
 ];
 function App() {
   const [s, set] = useState(read),
@@ -149,6 +157,8 @@ function App() {
       1,
       s.session?.origin === "Studio" ? 4 : 3,
       5,
+      10,
+      10,
     ][index];
   const due = s.reviews.filter((i) => !i.done && i.due <= date()).length;
   const nav = (n: number, mobile = false) => {
@@ -158,15 +168,19 @@ function App() {
         key={n}
         className={active === n ? "active" : ""}
         aria-current={active === n ? "page" : undefined}
-        aria-label={mobile ? undefined : pages[n]}
-        title={pages[n]}
+        aria-label={mobile ? undefined : n === 0 ? "Home" : pages[n]}
+        title={n === 0 ? "Home" : pages[n]}
         onClick={() => go(pages[n])}
       >
         <Icon />
         <span>
           {mobile
-            ? ["Home", "", "Notes", "Practice", "Studio", "Review"][n]
-            : pages[n]}
+            ? n === 10
+              ? "Notes"
+              : ["Home", "", "Notes", "Practice", "Studio", "Review"][n]
+            : n === 0
+              ? "Home"
+              : pages[n]}
         </span>
         {n === 5 && due > 0 && !mobile && <b className="badge">{due}</b>}
       </button>
@@ -183,6 +197,8 @@ function App() {
     Notebook,
     Quiz,
     ReviewActivity,
+    LibraryView,
+    Editor,
   ][index];
   return (
     <Context.Provider
@@ -203,129 +219,140 @@ function App() {
         cite,
       }}
     >
-      <div
-        className={
-          "app " +
-          (slim ? "slim " : "") +
-          (drawer ? "drawer " : "") +
-          (s.low ? "low" : "")
-        }
-      >
-        {drawer && (
-          <button
-            className="scrim"
-            onClick={() => toggle(false)}
-            aria-label="Close navigation"
-          />
-        )}
-        <aside>
-          <button className="brand" onClick={() => go(pages[0])}>
-            <img width="38" height="38" alt="" src="./book.svg" />
-            <span>
-              <small>Gemini</small>Living Notebook
-            </span>
-          </button>
-          <button
-            className="icon closeMenu"
-            aria-label="Close menu"
-            onClick={() => toggle(false)}
-          >
-            <X />
-          </button>
-          <nav>
-            <small>Workspace</small>
-            {[0, 1, 2, 3, 4, 5].map((n) => nav(n))}
-          </nav>
-          <nav className="bottom">
-            {nav(6)}
-            <button title="Reset demo" onClick={() => open({ type: "reset" })}>
-              <RotateCcw />
-              <span>Reset demo</span>
-            </button>
-          </nav>
-          <div className="disclosure">
-            Independent student prototype — proposed Gemini Notebook features
-          </div>
-        </aside>
-        <div className="workspace">
-          <header>
+      <LibraryProvider>
+        <div
+          className={
+            "app " +
+            (s.light ? "day " : "night ") +
+            (index === 11 ? "editing " : "") +
+            (slim ? "slim " : "") +
+            (drawer ? "drawer " : "") +
+            (s.low ? "low" : "")
+          }
+        >
+          {drawer && (
             <button
-              className="icon desktop"
-              aria-label="Toggle sidebar"
-              onClick={() => collapse(!slim)}
-            >
-              <PanelLeft />
+              className="scrim"
+              onClick={() => toggle(false)}
+              aria-label="Close navigation"
+            />
+          )}
+          <aside>
+            <button className="brand" onClick={() => go(pages[0])}>
+              <img width="38" height="38" alt="" src="./book.svg" />
+              <span>
+                <small>Gemini</small>Living Notebook
+              </span>
             </button>
             <button
-              className="icon mobile"
-              aria-label="Open navigation"
-              onClick={() => toggle(true)}
+              className="icon closeMenu"
+              aria-label="Close menu"
+              onClick={() => toggle(false)}
             >
-              <Menu />
+              <X />
             </button>
-            <div className="crumb">
-              <GraduationCap />
-              Semester 3 <ChevronRight size={15} />
-              <span>{index === 0 ? "Dashboard" : page}</span>
-            </div>
-            <button
-              className="search"
-              aria-label="Search notebook"
-              onClick={() => open({ type: "search" })}
-            >
-              <Search />
-              <span>Search notebook</span>
-              <kbd>Ctrl K</kbd>
-            </button>
-            <button
-              className="icon bell"
-              aria-label="Reviews due"
-              onClick={() => go(pages[5])}
-            >
-              <Bell />
-              {due > 0 && <i />}
-            </button>
-            <button
-              className="avatar"
-              aria-label="Demo student settings"
-              onClick={() => go(pages[6])}
-            >
-              <UserRound />
-            </button>
-          </header>
-          <main ref={main} tabIndex={-1}>
-            {error && (
-              <p role="alert">
-                Storage unavailable. Changes will last only in this tab.
-              </p>
-            )}
-            {index === 0 && (
-              <div className="date">
-                <CalendarDays />
-                {new Date().toLocaleDateString("en-GB", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })}
-              </div>
-            )}
-            <Screen key={page} />
-            <footer>
+            <nav>
+              <small>Workspace</small>
+              {[0, 10, 1, 3, 4, 5].map((n) => nav(n))}
+            </nav>
+            <CourseTree />
+            <nav className="bottom">
+              {nav(6)}
+              <button
+                title="Reset demo"
+                onClick={() => open({ type: "reset" })}
+              >
+                <RotateCcw />
+                <span>Reset demo</span>
+              </button>
+            </nav>
+            <div className="disclosure">
               Independent student prototype — proposed Gemini Notebook features
-            </footer>
-          </main>
-        </div>
-        <nav className="mobileNav">
-          {[0, 2, 3, 4, 5].map((n) => nav(n, true))}
-        </nav>
-        {modal && <Dialogs key={modal.type} modal={modal} />}
-        {message && (
-          <div role="status" className="toast">
-            {message}
+            </div>
+          </aside>
+          <div className="workspace">
+            <header>
+              <button
+                className="icon desktop"
+                aria-label="Toggle sidebar"
+                onClick={() => collapse(!slim)}
+              >
+                <PanelLeft />
+              </button>
+              <button
+                className="icon mobile"
+                aria-label="Open navigation"
+                onClick={() => toggle(true)}
+              >
+                <Menu />
+              </button>
+              <div className="crumb">
+                <GraduationCap />
+                Semester 3 <ChevronRight size={15} />
+                <span>{index === 0 ? "Dashboard" : page}</span>
+              </div>
+              <button
+                className="search"
+                aria-label="Search notebook"
+                onClick={() => open({ type: "search" })}
+              >
+                <Search />
+                <span>Search notebook</span>
+                <kbd>Ctrl K</kbd>
+              </button>
+              <button
+                className="icon bell"
+                aria-label="Reviews due"
+                onClick={() => go(pages[5])}
+              >
+                <Bell />
+                {due > 0 && <i />}
+              </button>
+              <button
+                className="avatar"
+                aria-label="Demo student settings"
+                onClick={() => go(pages[6])}
+              >
+                <UserRound />
+              </button>
+            </header>
+            <main ref={main} tabIndex={-1}>
+              {error && (
+                <p role="alert">
+                  Storage unavailable. Changes will last only in this tab.
+                </p>
+              )}
+              {index === 0 && (
+                <div className="date">
+                  <CalendarDays />
+                  {new Date().toLocaleDateString("en-GB", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </div>
+              )}
+              <Suspense fallback={<p>Opening the editor…</p>}>
+                <Screen key={page} />
+              </Suspense>
+              <footer>
+                Independent student prototype — proposed Gemini Notebook
+                features
+              </footer>
+            </main>
           </div>
-        )}
-      </div>
+          <nav className="mobileNav">
+            {[0, 10, 3, 4, 5].map((n) => nav(n, true))}
+          </nav>
+          {modal && <Dialogs key={modal.type} modal={modal} />}
+          {message && (
+            <div role="status" className="toast">
+              {message}
+            </div>
+          )}
+        </div>
+      </LibraryProvider>
     </Context.Provider>
   );
 }

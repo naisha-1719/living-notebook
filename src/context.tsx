@@ -11,6 +11,8 @@ export const pages = [
   "Course notebook",
   "Practice session",
   "Review activity",
+  "My notebooks",
+  "Note editor",
 ] as const;
 export type Page = (typeof pages)[number];
 export type Modal = {

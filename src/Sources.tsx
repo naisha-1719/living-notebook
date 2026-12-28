@@ -23,6 +23,8 @@ import {
 } from "./data";
 import { useApp, pages, type Modal } from "./context";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { useLibrary, NoteLinks } from "./Library";
+import { notebookStore } from "./paper";
 const files = createStore("living-notebook-v1", "files");
 export function Viewer({
   src,
@@ -41,6 +43,7 @@ export function Viewer({
     [status, say] = useState("Opening document…"),
     [zoom, grow] = useState(1);
   const ref = useRef<HTMLCanvasElement>(null);
+  const { annotate } = useLibrary();
   const sample = !!src.path && !file;
   const preview =
     "./" +
@@ -146,6 +149,11 @@ export function Viewer({
           <button className="link" onClick={() => grow(zoom === 1 ? 1.7 : 1)}>
             {zoom === 1 ? "Zoom" : "Fit"}
           </button>
+          {!file && s.sources.some((x) => x.id === src.id) && (
+            <button className="link" onClick={() => annotate(src, num)}>
+              Annotate
+            </button>
+          )}
           {url && (
             <a className="link" download={src.name} href={url}>
               <Download />
@@ -426,6 +434,7 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
     try {
       if (m.type === "reset") {
         await clear(files);
+        await clear(notebookStore);
         localStorage.setItem(key, JSON.stringify(initial()));
         location.reload();
         return;
@@ -469,6 +478,7 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
             value={value}
             onChange={(e) => input(e.target.value)}
           />
+          <NoteLinks query={value} />
           {pages
             .slice(0, 7)
             .filter(match)
@@ -525,7 +535,7 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
         <>
           <p>
             {m.type === "reset"
-              ? "Delete all local imports, edited notes, attempts, reviews and preferences in this browser and restore the fictional sample data?"
+              ? "Delete all local notebooks, drawings, imports, edited notes, attempts, reviews and preferences in this browser and restore the fictional sample data?"
               : "Remove " +
                 m.src?.name +
                 " from this notebook? Saved learning history will remain. Local file copies will be deleted."}
