@@ -4,3 +4,12 @@ dist/
 *.log
 .env*
 *.zip
+
+node_modules/
+dist/
+.env
+.env.*
+.deck-reader/
+.openai/
+.sites-checkout/
+*.log
